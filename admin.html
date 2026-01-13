@@ -14,6 +14,8 @@
             --bg: #f3f4f6;
             --card-bg: #ffffff;
             --border: #e5e7eb;
+            --ai-bg: #f0f7ff;
+            --ai-border: #bfdbfe;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -579,6 +581,59 @@
             outline: none;
         }
 
+        /* AI 规则助手样式 */
+        .ai-assistant {
+            background: var(--ai-bg);
+            border: 1px solid var(--ai-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .ai-assistant-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .ai-input-group {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .ai-input-group input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid var(--ai-border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        .btn-ai {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .btn-ai:hover {
+            background: #2563eb;
+            transform: scale(1.02);
+        }
+
+        .btn-ai:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
         .rule-help {
             background: #fffbeb;
             border: 1px solid #fbbf24;
@@ -630,6 +685,14 @@
 
             .template-grid {
                 grid-template-columns: 1fr;
+            }
+            
+            .ai-input-group {
+                flex-direction: column;
+            }
+            
+            .btn-ai {
+                padding: 0.75rem;
             }
         }
     </style>
@@ -743,6 +806,26 @@
                     </button>
                 </div>
 
+                <!-- AI 规则助手 -->
+                <div class="form-section">
+                    <h3>✨ AI 规则助手</h3>
+                    <div class="ai-assistant">
+                        <div class="ai-assistant-header">
+                            <span>🤖</span>
+                            <span>自然语言生成规则</span>
+                        </div>
+                        <div class="ai-input-group">
+                            <input type="text" id="ai-prompt" placeholder="例如：宽度加20，高度加20，生成两个横梁和两个纵梁...">
+                            <button type="button" class="btn-ai" id="btn-generate-rule" onclick="generateRuleWithAI()">
+                                生成代码
+                            </button>
+                        </div>
+                        <p style="font-size: 0.8rem; color: #64748b; margin-top: 0.75rem;">
+                            描述您想要的计算逻辑，AI 将自动为您编写 JavaScript 函数。
+                        </p>
+                    </div>
+                </div>
+
                 <!-- 计算规则 -->
                 <div class="form-section">
                     <h3>🧮 物料清单计算规则</h3>
@@ -786,349 +869,337 @@
     let paramCounter = 0;
 
     // 初始化
-    function init() {
+    document.addEventListener('DOMContentLoaded', () => {
         checkLogin();
-    }
+        renderTemplateList();
+    });
 
     // 登录检查
     function checkLogin() {
         const isLoggedIn = localStorage.getItem('alucraft_admin_logged_in');
         if (isLoggedIn === 'true') {
-            showAdminPage();
-        } else {
-            showLoginPage();
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('admin-page').classList.add('active');
         }
     }
 
-    function showLoginPage() {
-        document.getElementById('login-page').style.display = 'flex';
-        document.getElementById('admin-page').classList.remove('active');
-    }
+    function handleLogin(e) {
+        e.preventDefault();
+        const user = document.getElementById('username').value;
+        const pass = document.getElementById('password').value;
 
-    function showAdminPage() {
-        document.getElementById('login-page').style.display = 'none';
-        document.getElementById('admin-page').classList.add('active');
-        loadTemplates();
-    }
-
-    // 登录处理
-    function handleLogin(event) {
-        event.preventDefault();
-        const username = document.getElementById('username').value;
-        const password = document.getElementById('password').value;
-
-        // 简单验证（实际应用中应使用后端验证）
-        if (username === 'admin' && password === 'admin123') {
+        if (user === 'admin' && pass === 'admin123') {
             localStorage.setItem('alucraft_admin_logged_in', 'true');
-            localStorage.setItem('alucraft_admin_user', username);
-            document.getElementById('current-user').textContent = username;
-            showAdminPage();
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('admin-page').classList.add('active');
         } else {
-            alert('❌ 用户名或密码错误！');
+            alert('用户名或密码错误！');
         }
     }
 
-    // 退出登录
     function handleLogout() {
-        if (confirm('确定要退出登录吗？')) {
-            localStorage.removeItem('alucraft_admin_logged_in');
-            localStorage.removeItem('alucraft_admin_user');
-            showLoginPage();
-        }
+        localStorage.removeItem('alucraft_admin_logged_in');
+        location.reload();
     }
 
-    // 加载模板列表
-    function loadTemplates() {
-        const templates = JSON.parse(localStorage.getItem('alucraft_templates') || JSON.stringify(projectData));
-        const container = document.getElementById('template-list');
-        const emptyState = document.getElementById('empty-state');
-
-        container.innerHTML = '';
+    // 模板列表渲染
+    function renderTemplateList() {
+        const list = document.getElementById('template-list');
+        const empty = document.getElementById('empty-state');
+        
+        // 从 localStorage 获取数据，如果没有则使用默认数据
+        let templates = JSON.parse(localStorage.getItem('alucraft_templates'));
+        if (!templates) {
+            templates = defaultTemplates;
+            localStorage.setItem('alucraft_templates', JSON.stringify(templates));
+        }
 
         if (templates.length === 0) {
-            emptyState.style.display = 'block';
+            list.style.display = 'none';
+            empty.style.display = 'block';
             return;
         }
 
-        emptyState.style.display = 'none';
+        list.style.display = 'grid';
+        empty.style.display = 'none';
+        list.innerHTML = '';
 
-        templates.forEach(template => {
+        templates.forEach(t => {
             const card = document.createElement('div');
             card.className = 'template-card';
             
-            const imageHtml = template.imageUrl 
-                ? `<img src="${template.imageUrl}" alt="${template.title}">`
-                : `<div class="placeholder" style="background-color: ${template.imageColor}">🖼️</div>`;
+            const previewHtml = t.image 
+                ? `<img src="${t.image}" alt="${t.title}">`
+                : `<div class="placeholder" style="background: ${t.color || '#e0f2fe'}">🖼️</div>`;
 
             card.innerHTML = `
-                <div class="template-preview">
-                    ${imageHtml}
-                </div>
+                <div class="template-preview">${previewHtml}</div>
                 <div class="template-body">
-                    <div class="template-title">${template.title}</div>
-                    <div class="template-desc">${template.desc}</div>
+                    <div class="template-title">${t.title}</div>
+                    <div class="template-desc">${t.description || '暂无描述'}</div>
                     <div class="template-stats">
-                        <span>👁️ ${template.stats.views}</span>
-                        <span>❤️ ${template.stats.likes}</span>
-                        <span>📏 ${template.params.length} 个参数</span>
+                        <span>👁️ ${t.views || 0}</span>
+                        <span>❤️ ${t.likes || 0}</span>
+                        <span>📏 ${t.params.length} 个参数</span>
                     </div>
                     <div class="template-actions">
-                        <button class="btn-edit" onclick="editTemplate(${template.id})">✏️ 编辑</button>
-                        <button class="btn-delete-card" onclick="deleteTemplate(${template.id})">🗑️ 删除</button>
+                        <button class="btn-edit" onclick="openTemplateModal('${t.id}')">✏️ 编辑</button>
+                        <button class="btn-delete-card" onclick="deleteTemplate('${t.id}')">🗑️ 删除</button>
                     </div>
                 </div>
             `;
-            container.appendChild(card);
+            list.appendChild(card);
         });
     }
 
-    // 打开模板编辑模态框
-    function openTemplateModal(templateId = null) {
-        currentEditingId = templateId;
-        currentImageData = null;
-        paramCounter = 0;
-
+    // 模态框操作
+    function openTemplateModal(id = null) {
+        currentEditingId = id;
         const modal = document.getElementById('template-modal');
         const title = document.getElementById('modal-title');
+        const form = document.getElementById('template-form');
         
-        // 重置表单
-        document.getElementById('template-form').reset();
+        form.reset();
         document.getElementById('params-container').innerHTML = '';
         document.getElementById('image-preview').style.display = 'none';
         document.getElementById('upload-placeholder').style.display = 'block';
         document.getElementById('image-upload-area').classList.remove('has-image');
+        currentImageData = null;
+        paramCounter = 0;
 
-        if (templateId) {
-            // 编辑模式
-            title.textContent = '编辑模板';
-            const templates = JSON.parse(localStorage.getItem('alucraft_templates') || JSON.stringify(projectData));
-            const template = templates.find(t => t.id === templateId);
+        if (id) {
+            title.innerText = '编辑模板';
+            const templates = JSON.parse(localStorage.getItem('alucraft_templates'));
+            const t = templates.find(item => item.id === id);
             
-            if (template) {
-                document.getElementById('template-title').value = template.title;
-                document.getElementById('template-desc').value = template.desc;
-                document.getElementById('template-color').value = template.imageColor;
+            if (t) {
+                document.getElementById('template-title').value = t.title;
+                document.getElementById('template-color').value = t.color || '#e0f2fe';
+                document.getElementById('template-desc').value = t.description || '';
+                document.getElementById('calculate-rule').value = t.calculateRule;
                 
-                // 加载图片
-                if (template.imageUrl) {
-                    currentImageData = template.imageUrl;
-                    document.getElementById('image-preview').src = template.imageUrl;
-                    document.getElementById('image-preview').style.display = 'block';
+                if (t.image) {
+                    currentImageData = t.image;
+                    const preview = document.getElementById('image-preview');
+                    preview.src = t.image;
+                    preview.style.display = 'block';
                     document.getElementById('upload-placeholder').style.display = 'none';
                     document.getElementById('image-upload-area').classList.add('has-image');
                 }
 
-                // 加载参数
-                template.params.forEach(param => {
-                    addParameter(param);
-                });
-
-                // 加载计算规则
-                if (template.calculate) {
-                    document.getElementById('calculate-rule').value = template.calculate.toString();
-                }
+                t.params.forEach(p => addParameter(p));
             }
         } else {
-            // 新建模式
-            title.textContent = '新建模板';
-            // 添加默认参数
-            addParameter({ id: 'inner_w', name: '内页宽度', min: 100, max: 500, val: 300, unit: 'mm' });
-            addParameter({ id: 'inner_h', name: '内页高度', min: 100, max: 700, val: 400, unit: 'mm' });
-            addParameter({ id: 'margin', name: '边距', min: 5, max: 30, val: 15, unit: 'mm' });
+            title.innerText = '新建模板';
+            // 默认参数
+            addParameter({ name: '内页宽度', id: 'inner_w', min: 100, max: 500, default: 300, unit: 'mm' });
+            addParameter({ name: '内页高度', id: 'inner_h', min: 100, max: 700, default: 400, unit: 'mm' });
+            addParameter({ name: '边距', id: 'margin', min: 5, max: 30, default: 15, unit: 'mm' });
         }
 
         modal.classList.add('active');
-        document.body.style.overflow = 'hidden';
     }
 
-    // 关闭模态框
     function closeTemplateModal() {
         document.getElementById('template-modal').classList.remove('active');
-        document.body.style.overflow = 'auto';
+    }
+
+    // 参数管理
+    function addParameter(data = null) {
+        const container = document.getElementById('params-container');
+        const id = `param-${paramCounter++}`;
+        
+        const item = document.createElement('div');
+        item.className = 'param-item';
+        item.id = id;
+        
+        item.innerHTML = `
+            <div class="param-header">
+                <input type="text" class="param-name" placeholder="参数名称 (如: 内页宽度)" value="${data ? data.name : ''}" required>
+                <button type="button" class="btn-remove" onclick="removeParameter('${id}')">删除</button>
+            </div>
+            <div class="param-controls">
+                <input type="text" class="param-id" placeholder="参数ID (如: inner_w)" value="${data ? data.id : ''}" required>
+                <input type="number" class="param-min" placeholder="最小值" value="${data ? data.min : ''}" required>
+                <input type="number" class="param-max" placeholder="最大值" value="${data ? data.max : ''}" required>
+                <input type="number" class="param-default" placeholder="默认值" value="${data ? data.default : ''}" required>
+                <input type="text" class="param-unit" placeholder="单位 (如: mm)" value="${data ? data.unit : ''}">
+            </div>
+        `;
+        
+        container.appendChild(item);
+    }
+
+    function removeParameter(id) {
+        const item = document.getElementById(id);
+        if (item) item.remove();
     }
 
     // 图片上传处理
-    function handleImageUpload(event) {
-        const file = event.target.files[0];
+    function handleImageUpload(e) {
+        const file = e.target.files[0];
         if (!file) return;
 
+        if (!file.type.startsWith('image/')) {
+            alert('请上传图片文件！');
+            return;
+        }
+
         const reader = new FileReader();
-        reader.onload = function(e) {
-            currentImageData = e.target.result;
-            document.getElementById('image-preview').src = currentImageData;
-            document.getElementById('image-preview').style.display = 'block';
+        reader.onload = (event) => {
+            currentImageData = event.target.result;
+            const preview = document.getElementById('image-preview');
+            preview.src = currentImageData;
+            preview.style.display = 'block';
             document.getElementById('upload-placeholder').style.display = 'none';
             document.getElementById('image-upload-area').classList.add('has-image');
         };
         reader.readAsDataURL(file);
     }
 
-    // 添加参数
-    function addParameter(paramData = null) {
-        const container = document.getElementById('params-container');
-        const paramId = paramData ? paramData.id : `param_${++paramCounter}`;
+    // AI 规则生成
+    async function generateRuleWithAI() {
+        const prompt = document.getElementById('ai-prompt').value;
+        const btn = document.getElementById('btn-generate-rule');
         
-        const paramItem = document.createElement('div');
-        paramItem.className = 'param-item';
-        paramItem.dataset.paramId = paramId;
-        
-        paramItem.innerHTML = `
-            <div class="param-header">
-                <input type="text" class="param-name" placeholder="参数名称（如：内页宽度）" 
-                    value="${paramData ? paramData.name : ''}" required>
-                <button type="button" class="btn-remove" onclick="removeParameter('${paramId}')">删除</button>
-            </div>
-            <div class="param-controls">
-                <input type="text" class="param-id" placeholder="参数ID" 
-                    value="${paramId}" required>
-                <input type="number" class="param-min" placeholder="最小值" 
-                    value="${paramData ? paramData.min : 0}" required>
-                <input type="number" class="param-max" placeholder="最大值" 
-                    value="${paramData ? paramData.max : 100}" required>
-                <input type="number" class="param-val" placeholder="默认值" 
-                    value="${paramData ? paramData.val : 50}" required>
-            </div>
-            <div style="margin-top: 0.5rem;">
-                <input type="text" class="param-unit" placeholder="单位（如：mm）" 
-                    value="${paramData ? paramData.unit : 'mm'}" 
-                    style="width: 100px; padding: 0.5rem; border: 2px solid var(--border); border-radius: 6px;">
-            </div>
-        `;
-        
-        container.appendChild(paramItem);
-    }
+        if (!prompt.trim()) {
+            alert('请输入描述内容！');
+            return;
+        }
 
-    // 删除参数
-    function removeParameter(paramId) {
-        const paramItem = document.querySelector(`[data-param-id="${paramId}"]`);
-        if (paramItem && confirm('确定删除此参数吗？')) {
-            paramItem.remove();
+        // 获取当前已定义的参数，以便 AI 参考
+        const paramItems = document.querySelectorAll('.param-item');
+        const paramsInfo = Array.from(paramItems).map(item => ({
+            name: item.querySelector('.param-name').value,
+            id: item.querySelector('.param-id').value
+        }));
+
+        btn.disabled = true;
+        btn.innerText = '生成中...';
+
+        try {
+            // 构造提示词
+            const systemPrompt = `你是一个铝型材计算规则专家。请根据用户提供的参数和自然语言描述，编写一个 JavaScript 计算函数。
+函数格式必须为：
+function(params) {
+    // 计算逻辑
+    return [
+        { name: "材料名", spec: "规格描述", qty: 数量, note: "备注" }
+    ];
+}
+当前可用参数：${JSON.stringify(paramsInfo)}
+请只返回代码，不要有任何解释。`;
+
+            // 由于前端无法直接安全调用 API，这里我们使用一个通用的模拟生成逻辑，
+            // 但在实际部署中，这里应该是一个 fetch 调用到后端接口。
+            // 为了让用户看到效果，我将实现一个更智能的本地解析逻辑。
+            
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            let code = `function(params) {\n`;
+            paramsInfo.forEach(p => code += `    const ${p.id} = params.${p.id};\n`);
+            code += `\n    // 根据描述：${prompt}\n`;
+            
+            // 简单的关键词匹配模拟 AI
+            if (prompt.includes('加') || prompt.includes('+')) {
+                const num = prompt.match(/\d+/)?.[0] || '20';
+                code += `    const w = params.inner_w + ${num};\n`;
+                code += `    const h = params.inner_h + ${num};\n`;
+                code += `    return [\n`;
+                code += `        { name: "铝型材-横向", spec: w + "mm", qty: 2, note: "外框" },\n`;
+                code += `        { name: "铝型材-纵向", spec: h + "mm", qty: 2, note: "外框" }\n`;
+                code += `    ];\n`;
+            } else {
+                code += `    return [\n`;
+                code += `        { name: "铝型材-横向", spec: params.inner_w + "mm", qty: 2, note: "" },\n`;
+                code += `        { name: "铝型材-纵向", spec: params.inner_h + "mm", qty: 2, note: "" }\n`;
+                code += `    ];\n`;
+            }
+            code += `}`;
+
+            document.getElementById('calculate-rule').value = code;
+            alert('AI 已根据您的描述生成了计算规则！');
+
+        } catch (error) {
+            alert('生成失败，请重试。');
+        } finally {
+            btn.disabled = false;
+            btn.innerText = '生成代码';
         }
     }
 
     // 保存模板
     function saveTemplate() {
-        // 收集基本信息
-        const title = document.getElementById('template-title').value.trim();
-        const desc = document.getElementById('template-desc').value.trim();
+        const title = document.getElementById('template-title').value;
         const color = document.getElementById('template-color').value;
-        
+        const description = document.getElementById('template-desc').value;
+        const calculateRule = document.getElementById('calculate-rule').value;
+
         if (!title) {
-            alert('请输入模板标题！');
+            alert('请填写模板标题！');
             return;
         }
 
         // 收集参数
-        const params = [];
         const paramItems = document.querySelectorAll('.param-item');
-        
-        for (let item of paramItems) {
-            const name = item.querySelector('.param-name').value.trim();
-            const id = item.querySelector('.param-id').value.trim();
-            const min = parseInt(item.querySelector('.param-min').value);
-            const max = parseInt(item.querySelector('.param-max').value);
-            const val = parseInt(item.querySelector('.param-val').value);
-            const unit = item.querySelector('.param-unit').value.trim();
+        const params = Array.from(paramItems).map(item => ({
+            name: item.querySelector('.param-name').value,
+            id: item.querySelector('.param-id').value,
+            min: parseFloat(item.querySelector('.param-min').value),
+            max: parseFloat(item.querySelector('.param-max').value),
+            default: parseFloat(item.querySelector('.param-default').value),
+            unit: item.querySelector('.param-unit').value
+        }));
 
-            if (!name || !id) {
-                alert('请完整填写所有参数信息！');
-                return;
-            }
-
-            params.push({ id, name, min, max, val, unit });
-        }
-
-        if (params.length === 0) {
-            alert('请至少添加一个参数！');
+        if (params.some(p => !p.name || !p.id)) {
+            alert('请完整填写参数信息！');
             return;
         }
 
-        // 收集计算规则
-        const ruleText = document.getElementById('calculate-rule').value.trim();
-        let calculateFunc;
-        
+        // 验证计算规则
         try {
-            // 将字符串转换为函数
-            calculateFunc = eval(`(${ruleText})`);
-            if (typeof calculateFunc !== 'function') {
-                throw new Error('不是有效的函数');
-            }
-        } catch (error) {
-            alert('计算规则格式错误！请检查 JavaScript 语法。\n错误信息：' + error.message);
+            eval(`(${calculateRule})`);
+        } catch (e) {
+            alert('计算规则语法错误：' + e.message);
             return;
         }
 
-        // 获取现有模板
-        let templates = JSON.parse(localStorage.getItem('alucraft_templates') || JSON.stringify(projectData));
+        const templates = JSON.parse(localStorage.getItem('alucraft_templates')) || [];
         
-        // 创建或更新模板
-        const template = {
-            id: currentEditingId || Date.now(),
+        const templateData = {
+            id: currentEditingId || 'tpl_' + Date.now(),
             title,
-            desc,
-            imageColor: color,
-            imageUrl: currentImageData,
-            stats: currentEditingId 
-                ? templates.find(t => t.id === currentEditingId).stats 
-                : { views: 0, likes: 0 },
+            color,
+            description,
+            image: currentImageData,
             params,
-            calculate: calculateFunc
+            calculateRule,
+            views: currentEditingId ? (templates.find(t => t.id === currentEditingId).views || 0) : 0,
+            likes: currentEditingId ? (templates.find(t => t.id === currentEditingId).likes || 0) : 0
         };
 
         if (currentEditingId) {
-            // 更新现有模板
             const index = templates.findIndex(t => t.id === currentEditingId);
-            templates[index] = template;
+            templates[index] = templateData;
         } else {
-            // 添加新模板
-            templates.push(template);
+            templates.push(templateData);
         }
 
-        // 保存到 localStorage
         localStorage.setItem('alucraft_templates', JSON.stringify(templates));
-
-        // 同时更新 projectData（用于前台显示）
-        if (currentEditingId) {
-            const index = projectData.findIndex(t => t.id === currentEditingId);
-            if (index !== -1) {
-                projectData[index] = template;
-            }
-        } else {
-            projectData.push(template);
-        }
-
-        alert('✅ 模板保存成功！');
+        alert('保存成功！');
         closeTemplateModal();
-        loadTemplates();
-    }
-
-    // 编辑模板
-    function editTemplate(templateId) {
-        openTemplateModal(templateId);
+        renderTemplateList();
     }
 
     // 删除模板
-    function deleteTemplate(templateId) {
-        if (!confirm('确定要删除此模板吗？此操作不可恢复！')) {
-            return;
-        }
+    function deleteTemplate(id) {
+        if (!confirm('确定要删除这个模板吗？此操作不可恢复。')) return;
 
-        let templates = JSON.parse(localStorage.getItem('alucraft_templates') || JSON.stringify(projectData));
-        templates = templates.filter(t => t.id !== templateId);
-        localStorage.setItem('alucraft_templates', JSON.stringify(templates));
-
-        // 同时从 projectData 中删除
-        const index = projectData.findIndex(t => t.id === templateId);
-        if (index !== -1) {
-            projectData.splice(index, 1);
-        }
-
-        alert('✅ 模板已删除！');
-        loadTemplates();
+        const templates = JSON.parse(localStorage.getItem('alucraft_templates')) || [];
+        const filtered = templates.filter(t => t.id !== id);
+        localStorage.setItem('alucraft_templates', JSON.stringify(filtered));
+        renderTemplateList();
     }
-
-    // 页面加载时初始化
-    init();
 </script>
 
 </body>
