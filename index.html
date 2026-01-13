@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AluCraft - 铝型材创意工坊</title>
+    <style>
+        :root { --primary: #3b82f6; --text: #1f2937; --bg: #f3f4f6; --card-bg: #ffffff; }
+        body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+        
+        /* 布局与导航 */
+        header { background: var(--card-bg); padding: 1rem 2rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; }
+        h1 { margin: 0; font-size: 1.5rem; color: var(--primary); }
+        nav { display: flex; gap: 10px; align-items: center; }
+        .nav-btn { cursor: pointer; padding: 0.5rem 1rem; border-radius: 6px; transition: 0.2s; user-select: none; }
+        .nav-btn:hover { background: #eff6ff; color: var(--primary); }
+        .nav-btn.active { background: #eff6ff; font-weight: bold; color: var(--primary); }
+        .admin-link { margin-left: 1rem; padding: 0.5rem 1rem; background: #fef3c7; color: #92400e; border-radius: 6px; text-decoration: none; font-size: 0.9rem; font-weight: 600; transition: 0.2s; }
+        .admin-link:hover { background: #fde68a; }
+
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; display: none; }
+        .container.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 作品网格 */
+        .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+        .card { background: var(--card-bg); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: 0.2s; cursor: pointer; border: 1px solid #e5e7eb; }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+        .card-img { height: 180px; display: flex; align-items: center; justify-content: center; font-size: 4rem; background: #e0f2fe; position: relative; overflow: hidden; }
+        .card-img img { width: 100%; height: 100%; object-fit: cover; }
+        .card-img .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 4rem; }
+        .card-body { padding: 1.25rem; }
+        .card-stats { display: flex; gap: 1rem; margin-top: 0.75rem; font-size: 0.85rem; color: #6b7280; }
+
+        /* 个人中心列表 */
+        .saved-item { 
+            background: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; 
+            display: flex; justify-content: space-between; align-items: center; 
+            border: 1px solid #e5e7eb; transition: 0.2s;
+            cursor: pointer;
+        }
+        .saved-item:hover { border-color: var(--primary); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .saved-info h3 { margin: 0 0 5px 0; font-size: 1.1rem; }
+        .saved-meta { font-size: 0.85rem; color: #6b7280; }
+        
+        .action-area { display: flex; align-items: center; gap: 10px; }
+        .btn-open { background: var(--primary); color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 0.85rem; cursor: pointer; }
+        .btn-delete { background: #fee2e2; color: #ef4444; border: none; padding: 6px 12px; border-radius: 4px; font-size: 0.85rem; cursor: pointer; }
+        .btn-delete:hover { background: #fecaca; }
+
+        /* 详情弹窗 */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 100; backdrop-filter: blur(2px); }
+        .modal-content { 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 90%; max-width: 1000px; height: 85vh;
+            background: white; border-radius: 16px; 
+            display: grid; grid-template-columns: 40% 60%;
+            overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        .modal-left { background: #f8fafc; padding: 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #e2e8f0; }
+        .preview-box { width: 100px; height: 140px; background: #94a3b8; border: 4px solid #475569; transition: 0.3s; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); position: relative; display:flex; align-items:center; justify-content:center;}
+        
+        .inner-content-preview { width: 80%; height: 80%; background: rgba(255,255,255,0.5); border: 1px dashed #64748b; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: #334155; }
+
+        .modal-right { padding: 2rem; overflow-y: auto; }
+        .close-modal { position: absolute; top: 1rem; right: 1rem; background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 1.2rem; }
+
+        /* 控件 */
+        .control-group { margin-bottom: 1.2rem; }
+        .control-header { display: flex; justify-content: space-between; margin-bottom: 0.4rem; font-size: 0.9rem; font-weight: 600; }
+        .control-input-row { display: flex; gap: 1rem; align-items: center; }
+        input[type=range] { flex: 1; }
+        input[type=number] { width: 70px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; text-align: center; font-weight: bold; color: var(--primary); }
+
+        .bom-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
+        .bom-table th { text-align: left; background: #f8fafc; padding: 8px; border-bottom: 2px solid #e2e8f0; }
+        .bom-table td { padding: 8px; border-bottom: 1px solid #e2e8f0; }
+        
+        .btn { display: block; width: 100%; padding: 0.8rem; border-radius: 6px; font-size: 1rem; cursor: pointer; border: none; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-secondary { background: white; border: 1px solid #d1d5db; color: var(--text); }
+        
+        @media (max-width: 768px) {
+            .modal-content { grid-template-columns: 1fr; height: 100%; border-radius: 0; }
+            .modal-left { height: 180px; padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>AluCraft <span style="font-size:0.8rem; font-weight:normal; color:#6b7280;">Beta</span></h1>
+    <nav>
+        <div class="nav-btn active" onclick="showPage('home')">🏠 模板库</div>
+        <div class="nav-btn" onclick="showPage('profile')">👤 我的方案</div>
+        <a href="admin.html" class="admin-link">🔧 管理后台</a>
+    </nav>
+</header>
+
+<!-- 页面1: 模板列表 -->
+<div id="page-home" class="container active">
+    <h2 style="margin-bottom: 1.5rem;">选择制作模板</h2>
+    <div class="gallery" id="project-list"></div>
+</div>
+
+<!-- 页面2: 个人中心 -->
+<div id="page-profile" class="container">
+    <h2 style="margin-bottom: 1.5rem;">我的设计方案</h2>
+    <div id="saved-list"></div>
+    <div id="empty-msg" style="text-align:center; color:#9ca3af; margin-top:3rem;">
+        暂无记录，快去创建一个作品吧！
+    </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div id="detail-modal" class="modal-overlay">
+    <div class="modal-content">
+        <button class="close-modal" onclick="closeModal()">×</button>
+        
+        <div class="modal-left">
+            <div id="preview-box" class="preview-box">
+                <!-- 示意内页 -->
+                <div class="inner-content-preview">内页/画芯</div>
+                <!-- 尺寸标 -->
+                <span style="position:absolute; top:-25px; color:#64748b; font-size:0.8rem;" id="dim-w"></span>
+                <span style="position:absolute; right:-40px; color:#64748b; font-size:0.8rem;" id="dim-h"></span>
+            </div>
+            <p style="margin-top:2rem; color:#64748b; font-size:0.8rem; text-align:center;">
+                蓝色/外框：铝型材外径<br>
+                虚线/内框：画芯或内页尺寸
+            </p>
+        </div>
+
+        <div class="modal-right">
+            <h2 id="modal-title" style="margin-top:0">标题</h2>
+            <p id="modal-desc" style="color:#64748b; font-size:0.9rem; margin-bottom:1.5rem;"></p>
+
+            <div style="background:#f9fafb; padding:1rem; border-radius:8px; border:1px solid #e5e7eb;">
+                <h3 style="margin:0 0 1rem 0; font-size:1rem;">📏 尺寸参数设置</h3>
+                <div id="params-container"></div>
+            </div>
+
+            <div style="margin-top:1.5rem;">
+                <div style="display:flex; justify-content:space-between; align-items:end;">
+                    <h3 style="margin:0; font-size:1rem;">📋 材料清单 (BOM)</h3>
+                </div>
+                <table class="bom-table">
+                    <thead><tr><th>材料名称</th><th>规格/长度</th><th>数量</th><th>备注</th></tr></thead>
+                    <tbody id="bom-tbody"></tbody>
+                </table>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-top:2rem;">
+                <button class="btn btn-secondary" onclick="exportCSV()">📥 导出清单</button>
+                <button class="btn btn-primary" onclick="saveToProfile()">💾 保存此方案</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="projects.js"></script>
+
+<script>
+    let currentProject = null;
+    let currentParams = {};
+    let isEditingId = null;
+
+    function init() {
+        loadProjectData();
+        renderGallery();
+        loadSavedProjects();
+    }
+
+    // 从 localStorage 加载模板数据（优先使用管理后台保存的数据）
+    function loadProjectData() {
+        const savedTemplates = localStorage.getItem('alucraft_templates');
+        if (savedTemplates) {
+            try {
+                const templates = JSON.parse(savedTemplates);
+                // 将字符串形式的函数转换回函数对象
+                templates.forEach(template => {
+                    if (typeof template.calculate === 'string') {
+                        template.calculate = eval(`(${template.calculate})`);
+                    }
+                });
+                // 更新 projectData
+                projectData.length = 0;
+                projectData.push(...templates);
+            } catch (error) {
+                console.error('加载模板数据失败:', error);
+            }
+        }
+    }
+
+    function renderGallery() {
+        const list = document.getElementById('project-list');
+        list.innerHTML = '';
+        projectData.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.onclick = () => openProject(p.id);
+            
+            const imageHtml = p.imageUrl 
+                ? `<img src="${p.imageUrl}" alt="${p.title}">`
+                : `<div class="placeholder" style="background-color:${p.imageColor}">🖼️</div>`;
+            
+            card.innerHTML = `
+                <div class="card-img">
+                    ${imageHtml}
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">${p.title}</h3>
+                    <div class="card-desc">${p.desc}</div>
+                    <div class="card-stats">
+                        <span>👁️ ${p.stats.views}</span>
+                        <span>❤️ ${p.stats.likes}</span>
+                    </div>
+                </div>
+            `;
+            list.appendChild(card);
+        });
+    }
+
+    function openProject(projectId, savedValues = null, savedId = null) {
+        currentProject = projectData.find(p => p.id === projectId);
+        if (!currentProject) return;
+
+        isEditingId = savedId;
+
+        document.getElementById('modal-title').innerText = currentProject.title + (savedValues ? " (查看模式)" : "");
+        document.getElementById('modal-desc').innerText = currentProject.desc;
+        document.getElementById('preview-box').style.backgroundColor = currentProject.imageColor;
+
+        const container = document.getElementById('params-container');
+        container.innerHTML = '';
+        currentParams = {};
+
+        currentProject.params.forEach(param => {
+            const initVal = (savedValues && savedValues[param.id] !== undefined) 
+                            ? savedValues[param.id] 
+                            : param.val;
+            
+            currentParams[param.id] = parseInt(initVal);
+
+            const div = document.createElement('div');
+            div.className = 'control-group';
+            div.innerHTML = `
+                <div class="control-header">
+                    <label>${param.name}</label>
+                    <span style="color:#9ca3af; font-weight:normal">${param.min}-${param.max}${param.unit}</span>
+                </div>
+                <div class="control-input-row">
+                    <input type="range" id="slider-${param.id}" 
+                        min="${param.min}" max="${param.max}" value="${initVal}"
+                        oninput="updateParam('${param.id}', this.value)">
+                    <input type="number" id="input-${param.id}" 
+                        min="${param.min}" max="${param.max}" 
+                        value="${initVal}" 
+                        onchange="updateParam('${param.id}', this.value)">
+                    <span style="font-size:0.9rem; color:#6b7280">${param.unit}</span>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+
+        document.getElementById('detail-modal').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+        refreshData();
+    }
+
+    function editSaved(savedId) {
+        const saved = JSON.parse(localStorage.getItem('alucraft_saves') || '[]');
+        const item = saved.find(i => i.id === savedId);
+        if(item) {
+            openProject(item.projectId, item.params, item.id);
+        }
+    }
+
+    function updateParam(key, value) {
+        let val = parseInt(value);
+        if (isNaN(val)) val = 0;
+        currentParams[key] = val;
+        
+        document.getElementById(`slider-${key}`).value = val;
+        document.getElementById(`input-${key}`).value = val;
+        refreshData();
+    }
+
+    function refreshData() {
+        const items = currentProject.calculate(currentParams);
+        
+        document.getElementById('bom-tbody').innerHTML = items.map(item => `
+            <tr>
+                <td style="font-weight:500">${item.name}</td>
+                <td>${item.spec}</td>
+                <td>${item.qty}</td>
+                <td style="color:#6b7280; font-size:0.85rem">${item.note || ''}</td>
+            </tr>
+        `).join('');
+
+        const box = document.getElementById('preview-box');
+        const w = currentParams.inner_w || currentParams.w || 300;
+        const h = currentParams.inner_h || currentParams.h || 400;
+        
+        const maxPx = 180;
+        const scale = Math.min(maxPx / w, maxPx / h);
+        box.style.width = (w * scale) + 'px';
+        box.style.height = (h * scale) + 'px';
+        
+        document.getElementById('dim-w').innerText = w + 'mm';
+        document.getElementById('dim-h').innerText = h + 'mm';
+    }
+
+    function saveToProfile() {
+        let saved = JSON.parse(localStorage.getItem('alucraft_saves') || '[]');
+        
+        const newItem = {
+            id: Date.now(),
+            projectId: currentProject.id,
+            title: currentProject.title,
+            params: {...currentParams},
+            date: new Date().toLocaleDateString() + ' ' + new Date().getHours() + ':' + new Date().getMinutes()
+        };
+        
+        saved.unshift(newItem);
+        localStorage.setItem('alucraft_saves', JSON.stringify(saved));
+        
+        alert('✅ 方案已保存！');
+        closeModal();
+        showPage('profile');
+        loadSavedProjects();
+    }
+
+    function loadSavedProjects() {
+        const saved = JSON.parse(localStorage.getItem('alucraft_saves') || '[]');
+        const container = document.getElementById('saved-list');
+        const emptyMsg = document.getElementById('empty-msg');
+        
+        container.innerHTML = '';
+        if (saved.length === 0) {
+            emptyMsg.style.display = 'block';
+            return;
+        }
+        emptyMsg.style.display = 'none';
+
+        saved.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'saved-item';
+            
+            div.onclick = (e) => {
+                if(!e.target.classList.contains('btn-delete')) {
+                    editSaved(item.id);
+                }
+            };
+
+            const paramStr = Object.entries(item.params)
+                .map(([k,v]) => {
+                    let label = k;
+                    if(k==='inner_w') label='内宽';
+                    if(k==='inner_h') label='内高';
+                    if(k==='margin') label='边距';
+                    return `${label}:${v}`;
+                })
+                .join(', ');
+
+            div.innerHTML = `
+                <div class="saved-info">
+                    <h3>${item.title}</h3>
+                    <div class="saved-meta">📅 ${item.date} <br> 📏 ${paramStr}</div>
+                </div>
+                <div class="action-area">
+                    <button class="btn-open">📝 查看/编辑</button>
+                    <button class="btn-delete" onclick="deleteSaved(${item.id})">删除</button>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function deleteSaved(id) {
+        event.stopPropagation();
+        if(!confirm('确定删除吗？')) return;
+        let saved = JSON.parse(localStorage.getItem('alucraft_saves') || '[]');
+        saved = saved.filter(i => i.id !== id);
+        localStorage.setItem('alucraft_saves', JSON.stringify(saved));
+        loadSavedProjects();
+    }
+
+    function showPage(pageId) {
+        document.querySelectorAll('.container').forEach(el => el.classList.remove('active'));
+        document.getElementById(`page-${pageId}`).classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+        
+        const navIndex = pageId === 'home' ? 0 : 1;
+        document.querySelectorAll('.nav-btn')[navIndex].classList.add('active');
+        
+        if(pageId === 'profile') loadSavedProjects();
+    }
+
+    function closeModal() {
+        document.getElementById('detail-modal').style.display = 'none';
+        document.body.style.overflow = 'auto';
+        isEditingId = null;
+    }
+    
+    function exportCSV() {
+        const items = currentProject.calculate(currentParams);
+        let csv = "\uFEFF项目,参数,材料,规格,数量,备注\n";
+        const pStr = JSON.stringify(currentParams).replace(/"/g, '');
+        items.forEach(i => {
+            csv += `${currentProject.title},${pStr},${i.name},${i.spec},${i.qty},${i.note}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "BOM清单.csv";
+        link.click();
+    }
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AluCraft 后台管理系统</title>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text: #1f2937;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --border: #e5e7eb;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            margin: 0; 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            background: var(--bg); 
+            color: var(--text); 
+        }
+
+        /* 登录页面 */
+        .login-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .login-box {
+            background: white;
+            padding: 3rem;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .login-box h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+
+        .login-box p {
+            text-align: center;
+            color: #6b7280;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.875rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-secondary {
+            background: white;
+            border: 2px solid var(--border);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg);
+        }
+
+        /* 管理后台布局 */
+        .admin-container {
+            display: none;
+        }
+
+        .admin-container.active {
+            display: block;
+        }
+
+        .admin-header {
+            background: var(--card-bg);
+            padding: 1rem 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .admin-header h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .admin-header .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .admin-header .logout-btn {
+            padding: 0.5rem 1rem;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .admin-main {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .toolbar {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .toolbar h2 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+
+        .btn-add {
+            padding: 0.75rem 1.5rem;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-add:hover {
+            background: #059669;
+        }
+
+        /* 模板列表 */
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .template-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .template-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .template-preview {
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .template-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .template-preview .placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+        }
+
+        .template-body {
+            padding: 1.5rem;
+        }
+
+        .template-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .template-desc {
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .template-stats {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+
+        .template-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .template-actions button {
+            flex: 1;
+            padding: 0.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .btn-edit {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .btn-edit:hover {
+            background: #bfdbfe;
+        }
+
+        .btn-delete-card {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .btn-delete-card:hover {
+            background: #fecaca;
+        }
+
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            overflow-y: auto;
+            padding: 2rem 0;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 900px;
+            margin: auto;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .modal-header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .modal-close {
+            background: #f3f4f6;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            background: #e5e7eb;
+        }
+
+        .modal-body {
+            padding: 2rem;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .modal-footer {
+            padding: 1.5rem 2rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+        }
+
+        .modal-footer button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* 表单样式 */
+        .form-section {
+            margin-bottom: 2rem;
+        }
+
+        .form-section h3 {
+            margin-bottom: 1rem;
+            color: var(--text);
+            font-size: 1.1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-row.full {
+            grid-template-columns: 1fr;
+        }
+
+        .form-field label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .form-field input,
+        .form-field textarea,
+        .form-field select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+        }
+
+        .form-field textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-field input:focus,
+        .form-field textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .image-upload {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .image-upload:hover {
+            border-color: var(--primary);
+            background: #f9fafb;
+        }
+
+        .image-upload.has-image {
+            padding: 0;
+            border-style: solid;
+        }
+
+        .image-preview {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+        .upload-placeholder {
+            color: #6b7280;
+        }
+
+        .upload-placeholder .icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* 参数配置 */
+        .params-list {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .param-item {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            background: white;
+        }
+
+        .param-item:last-child {
+            border-bottom: none;
+        }
+
+        .param-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .param-header input {
+            flex: 1;
+            margin-right: 1rem;
+        }
+
+        .param-controls {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+        }
+
+        .param-controls input {
+            padding: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .btn-remove {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .btn-add-param {
+            width: 100%;
+            padding: 0.75rem;
+            margin-top: 1rem;
+            background: #f3f4f6;
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .btn-add-param:hover {
+            background: #e5e7eb;
+            border-color: var(--primary);
+        }
+
+        /* 计算规则编辑器 */
+        .rule-editor {
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .rule-editor textarea {
+            width: 100%;
+            min-height: 300px;
+            background: transparent;
+            color: inherit;
+            border: none;
+            font-family: inherit;
+            font-size: inherit;
+            line-height: inherit;
+            resize: vertical;
+        }
+
+        .rule-editor textarea:focus {
+            outline: none;
+        }
+
+        .rule-help {
+            background: #fffbeb;
+            border: 1px solid #fbbf24;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            color: #92400e;
+        }
+
+        .rule-help strong {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #78350f;
+        }
+
+        .rule-help code {
+            background: white;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #9ca3af;
+        }
+
+        .empty-state .icon {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 0.5rem;
+            color: #6b7280;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .param-controls {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .template-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 登录页面 -->
+<div id="login-page" class="login-container">
+    <div class="login-box">
+        <h1>🔧 AluCraft</h1>
+        <p>后台管理系统</p>
+        <form onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="username" placeholder="请输入用户名" required>
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="password" placeholder="请输入密码" required>
+            </div>
+            <button type="submit" class="btn btn-primary">登录</button>
+        </form>
+        <p style="margin-top: 1.5rem; font-size: 0.8rem; color: #9ca3af;">
+            默认账号：admin / admin123
+        </p>
+    </div>
+</div>
+
+<!-- 管理后台 -->
+<div id="admin-page" class="admin-container">
+    <div class="admin-header">
+        <h1>🔧 AluCraft 管理后台</h1>
+        <div class="user-info">
+            <span>👤 <span id="current-user">管理员</span></span>
+            <button class="logout-btn" onclick="handleLogout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="admin-main">
+        <div class="toolbar">
+            <h2>📦 模板管理</h2>
+            <button class="btn-add" onclick="openTemplateModal()">
+                <span>➕</span>
+                <span>新建模板</span>
+            </button>
+        </div>
+
+        <div id="template-list" class="template-grid"></div>
+
+        <div id="empty-state" class="empty-state" style="display: none;">
+            <div class="icon">📦</div>
+            <h3>暂无模板</h3>
+            <p>点击右上角"新建模板"按钮创建第一个模板</p>
+        </div>
+    </div>
+</div>
+
+<!-- 模板编辑模态框 -->
+<div id="template-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modal-title">新建模板</h2>
+            <button class="modal-close" onclick="closeTemplateModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <form id="template-form">
+                <!-- 基本信息 -->
+                <div class="form-section">
+                    <h3>📝 基本信息</h3>
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label>模板标题 *</label>
+                            <input type="text" id="template-title" placeholder="例如：经典相框" required>
+                        </div>
+                        <div class="form-field">
+                            <label>背景颜色</label>
+                            <input type="color" id="template-color" value="#e0f2fe">
+                        </div>
+                    </div>
+                    <div class="form-row full">
+                        <div class="form-field">
+                            <label>模板描述</label>
+                            <textarea id="template-desc" placeholder="简要描述模板的用途和特点"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 图片上传 -->
+                <div class="form-section">
+                    <h3>🖼️ 模板图片</h3>
+                    <div class="form-field">
+                        <label>上传图片（可选）</label>
+                        <div class="image-upload" id="image-upload-area" onclick="document.getElementById('image-input').click()">
+                            <input type="file" id="image-input" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
+                            <div id="upload-placeholder" class="upload-placeholder">
+                                <div class="icon">📷</div>
+                                <p>点击上传图片</p>
+                                <p style="font-size: 0.8rem; margin-top: 0.5rem;">支持 JPG、PNG 格式</p>
+                            </div>
+                            <img id="image-preview" class="image-preview" style="display: none;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 参数配置 -->
+                <div class="form-section">
+                    <h3>📏 参数配置</h3>
+                    <div id="params-container" class="params-list"></div>
+                    <button type="button" class="btn-add-param" onclick="addParameter()">
+                        ➕ 添加参数
+                    </button>
+                </div>
+
+                <!-- 计算规则 -->
+                <div class="form-section">
+                    <h3>🧮 物料清单计算规则</h3>
+                    <div class="form-field">
+                        <label>JavaScript 计算函数</label>
+                        <div class="rule-editor">
+                            <textarea id="calculate-rule" placeholder="请输入计算规则...">function(params) {
+    // params 包含所有参数，例如 params.inner_w, params.inner_h
+    const w = params.inner_w + params.margin * 2;
+    const h = params.inner_h + params.margin * 2;
+    
+    return [
+        { name: "铝型材-横向", spec: w + "mm", qty: 2, note: "上下边框" },
+        { name: "铝型材-纵向", spec: h + "mm", qty: 2, note: "左右边框" },
+        { name: "玻璃面板", spec: params.inner_w + "×" + params.inner_h + "mm", qty: 1, note: "" }
+    ];
+}</textarea>
+                        </div>
+                        <div class="rule-help">
+                            <strong>💡 编写提示：</strong>
+                            <p>• 函数接收 <code>params</code> 对象，包含所有参数值</p>
+                            <p>• 返回数组，每项包含：<code>name</code>（材料名）、<code>spec</code>（规格）、<code>qty</code>（数量）、<code>note</code>（备注）</p>
+                            <p>• 可使用 JavaScript 进行计算，如 <code>Math.ceil()</code>、<code>Math.round()</code> 等</p>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeTemplateModal()">取消</button>
+            <button class="btn btn-success" onclick="saveTemplate()">保存模板</button>
+        </div>
+    </div>
+</div>
+
+<script src="projects.js"></script>
+<script>
+    // 全局变量
+    let currentEditingId = null;
+    let currentImageData = null;
+    let paramCounter = 0;
+
+    // 初始化
+    function init() {
+        checkLogin();
+    }
+
+    // 登录检查
+    function checkLogin() {
+        const isLoggedIn = localStorage.getItem('alucraft_admin_logged_in');
+        if (isLoggedIn === 'true') {
+            showAdminPage();
+        } else {
+            showLoginPage();
+        }
+    }
+
+    function showLoginPage() {
+        document.getElementById('login-page').style.display = 'flex';
+        document.getElementById('admin-page').classList.remove('active');
+    }
+
+    function showAdminPage() {
+        document.getElementById('login-page').style.display = 'none';
+        document.getElementById('admin-page').classList.add('active');
+        loadTemplates();
+    }
+
+    // 登录处理
+    function handleLogin(event) {
+        event.preventDefault();
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+
+        // 简单验证（实际应用中应使用后端验证）
+        if (username === 'admin' && password === 'admin123') {
+            localStorage.setItem('alucraft_admin_logged_in', 'true');
+            localStorage.setItem('alucraft_admin_user', username);
+            document.getElementById('current-user').textContent = username;
+            showAdminPage();
+        } else {
+            alert('❌ 用户名或密码错误！');
+        }
+    }
+
+    // 退出登录
+    function handleLogout() {
+        if (confirm('确定要退出登录吗？')) {
+            localStorage.removeItem('alucraft_admin_logged_in');
+            localStorage.removeItem('alucraft_admin_user');
+            showLoginPage();
+        }
+    }
+
+    // 加载模板列表
+    function loadTemplates() {
+        const templates = JSON.parse(localStorage.getItem('alucraft_templates') || JSON.stringify(projectData));
+        const container = document.getElementById('template-list');
+        const emptyState = document.getElementById('empty-state');
+
+        container.innerHTML = '';
+
+        if (templates.length === 0) {
+            emptyState.style.display = 'block';
+            return;
+        }
+
+        emptyState.style.display = 'none';
+
+        templates.forEach(template => {
+            const card = document.createElement('div');
+            card.className = 'template-card';
+            
+            const imageHtml = template.imageUrl 
+                ? `<img src="${template.imageUrl}" alt="${template.title}">`
+                : `<div class="placeholder" style="background-color: ${template.imageColor}">🖼️</div>`;
+
+            card.innerHTML = `
+                <div class="template-preview">
+                    ${imageHtml}
+                </div>
+                <div class="template-body">
+                    <div class="template-title">${template.title}</div>
+                    <div class="template-desc">${template.desc}</div>
+                    <div class="template-stats">
+                        <span>👁️ ${template.stats.views}</span>
+                        <span>❤️ ${template.stats.likes}</span>
+                        <span>📏 ${template.params.length} 个参数</span>
+                    </div>
+                    <div class="template-actions">
+                        <button class="btn-edit" onclick="editTemplate(${template.id})">✏️ 编辑</button>
+                        <button class="btn-delete-card" onclick="deleteTemplate(${template.id})">🗑️ 删除</button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // 打开模板编辑模态框
+    function openTemplateModal(templateId = null) {
+        currentEditingId = templateId;
+        currentImageData = null;
+        paramCounter = 0;
+
+        const modal = document.getElementById('template-modal');
+        const title = document.getElementById('modal-title');
+        
+        // 重置表单
+        document.getElementById('template-form').reset();
+        document.getElementById('params-container').innerHTML = '';
+        document.getElementById('image-preview').style.display = 'none';
+        document.getElementById('upload-placeholder').style.display = 'block';
+        document.getElementById('image-upload-area').classList.remove('has-image');
+
+        if (templateId) {
+            // 编辑模式
+            title.textContent = '编辑模板';
+            const templates = JSON.parse(localStorage.getItem('alucraft_templates') || JSON.stringify(projectData));
+            const template = templates.find(t => t.id === templateId);
+            
+            if (template) {
+                document.getElementById('template-title').value = template.title;
+                document.getElementById('template-desc').value = template.desc;
+                document.getElementById('template-color').value = template.imageColor;
+                
+                // 加载图片
+                if (template.imageUrl) {
+                    currentImageData = template.imageUrl;
+                    document.getElementById('image-preview').src = template.imageUrl;
+                    document.getElementById('image-preview').style.display = 'block';
+                    document.getElementById('upload-placeholder').style.display = 'none';
+                    document.getElementById('image-upload-area').classList.add('has-image');
+                }
+
+                // 加载参数
+                template.params.forEach(param => {
+                    addParameter(param);
+                });
+
+                // 加载计算规则
+                if (template.calculate) {
+                    document.getElementById('calculate-rule').value = template.calculate.toString();
+                }
+            }
+        } else {
+            // 新建模式
+            title.textContent = '新建模板';
+            // 添加默认参数
+            addParameter({ id: 'inner_w', name: '内页宽度', min: 100, max: 500, val: 300, unit: 'mm' });
+            addParameter({ id: 'inner_h', name: '内页高度', min: 100, max: 700, val: 400, unit: 'mm' });
+            addParameter({ id: 'margin', name: '边距', min: 5, max: 30, val: 15, unit: 'mm' });
+        }
+
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    // 关闭模态框
+    function closeTemplateModal() {
+        document.getElementById('template-modal').classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+
+    // 图片上传处理
+    function handleImageUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            currentImageData = e.target.result;
+            document.getElementById('image-preview').src = currentImageData;
+            document.getElementById('image-preview').style.display = 'block';
+            document.getElementById('upload-placeholder').style.display = 'none';
+            document.getElementById('image-upload-area').classList.add('has-image');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // 添加参数
+    function addParameter(paramData = null) {
+        const container = document.getElementById('params-container');
+        const paramId = paramData ? paramData.id : `param_${++paramCounter}`;
+        
+        const paramItem = document.createElement('div');
+        paramItem.className = 'param-item';
+        paramItem.dataset.paramId = paramId;
+        
+        paramItem.innerHTML = `
+            <div class="param-header">
+                <input type="text" class="param-name" placeholder="参数名称（如：内页宽度）" 
+                    value="${paramData ? paramData.name : ''}" required>
+                <button type="button" class="btn-remove" onclick="removeParameter('${paramId}')">删除</button>
+            </div>
+            <div class="param-controls">
+                <input type="text" class="param-id" placeholder="参数ID" 
+                    value="${paramId}" required>
+                <input type="number" class="param-min" placeholder="最小值" 
+                    value="${paramData ? paramData.min : 0}" required>
+                <input type="number" class="param-max" placeholder="最大值" 
+                    value="${paramData ? paramData.max : 100}" required>
+                <input type="number" class="param-val" placeholder="默认值" 
+                    value="${paramData ? paramData.val : 50}" required>
+            </div>
+            <div style="margin-top: 0.5rem;">
+                <input type="text" class="param-unit" placeholder="单位（如：mm）" 
+                    value="${paramData ? paramData.unit : 'mm'}" 
+                    style="width: 100px; padding: 0.5rem; border: 2px solid var(--border); border-radius: 6px;">
+            </div>
+        `;
+        
+        container.appendChild(paramItem);
+    }
+
+    // 删除参数
+    function removeParameter(paramId) {
+        const paramItem = document.querySelector(`[data-param-id="${paramId}"]`);
+        if (paramItem && confirm('确定删除此参数吗？')) {
+            paramItem.remove();
+        }
+    }
+
+    // 保存模板
+    function saveTemplate() {
+        // 收集基本信息
+        const title = document.getElementById('template-title').value.trim();
+        const desc = document.getElementById('template-desc').value.trim();
+        const color = document.getElementById('template-color').value;
+        
+        if (!title) {
+            alert('请输入模板标题！');
+            return;
+        }
+
+        // 收集参数
+        const params = [];
+        const paramItems = document.querySelectorAll('.param-item');
+        
+        for (let item of paramItems) {
+            const name = item.querySelector('.param-name').value.trim();
+            const id = item.querySelector('.param-id').value.trim();
+            const min = parseInt(item.querySelector('.param-min').value);
+            const max = parseInt(item.querySelector('.param-max').value);
+            const val = parseInt(item.querySelector('.param-val').value);
+            const unit = item.querySelector('.param-unit').value.trim();
+
+            if (!name || !id) {
+                alert('请完整填写所有参数信息！');
+                return;
+            }
+
+            params.push({ id, name, min, max, val, unit });
+        }
+
+        if (params.length === 0) {
+            alert('请至少添加一个参数！');
+            return;
+        }
+
+        // 收集计算规则
+        const ruleText = document.getElementById('calculate-rule').value.trim();
+        let calculateFunc;
+        
+        try {
+            // 将字符串转换为函数
+            calculateFunc = eval(`(${ruleText})`);
+            if (typeof calculateFunc !== 'function') {
+                throw new Error('不是有效的函数');
+            }
+        } catch (error) {
+            alert('计算规则格式错误！请检查 JavaScript 语法。\n错误信息：' + error.message);
+            return;
+        }
+
+        // 获取现有模板
+        let templates = JSON.parse(localStorage.getItem('alucraft_templates') || JSON.stringify(projectData));
+        
+        // 创建或更新模板
+        const template = {
+            id: currentEditingId || Date.now(),
+            title,
+            desc,
+            imageColor: color,
+            imageUrl: currentImageData,
+            stats: currentEditingId 
+                ? templates.find(t => t.id === currentEditingId).stats 
+                : { views: 0, likes: 0 },
+            params,
+            calculate: calculateFunc
+        };
+
+        if (currentEditingId) {
+            // 更新现有模板
+            const index = templates.findIndex(t => t.id === currentEditingId);
+            templates[index] = template;
+        } else {
+            // 添加新模板
+            templates.push(template);
+        }
+
+        // 保存到 localStorage
+        localStorage.setItem('alucraft_templates', JSON.stringify(templates));
+
+        // 同时更新 projectData（用于前台显示）
+        if (currentEditingId) {
+            const index = projectData.findIndex(t => t.id === currentEditingId);
+            if (index !== -1) {
+                projectData[index] = template;
+            }
+        } else {
+            projectData.push(template);
+        }
+
+        alert('✅ 模板保存成功！');
+        closeTemplateModal();
+        loadTemplates();
+    }
+
+    // 编辑模板
+    function editTemplate(templateId) {
+        openTemplateModal(templateId);
+    }
+
+    // 删除模板
+    function deleteTemplate(templateId) {
+        if (!confirm('确定要删除此模板吗？此操作不可恢复！')) {
+            return;
+        }
+
+        let templates = JSON.parse(localStorage.getItem('alucraft_templates') || JSON.stringify(projectData));
+        templates = templates.filter(t => t.id !== templateId);
+        localStorage.setItem('alucraft_templates', JSON.stringify(templates));
+
+        // 同时从 projectData 中删除
+        const index = projectData.findIndex(t => t.id === templateId);
+        if (index !== -1) {
+            projectData.splice(index, 1);
+        }
+
+        alert('✅ 模板已删除！');
+        loadTemplates();
+    }
+
+    // 页面加载时初始化
+    init();
+</script>
+
+</body>
+</html>
